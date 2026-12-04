@@ -1,0 +1,16 @@
+﻿# Dependencies & builds
+node_modules/
+.next/
+.sanity/
+out/
+dist/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# TypeScript & OS files
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
