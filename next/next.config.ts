@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
@@ -36,11 +37,6 @@ const nextConfig = {
       {
         source: "/p/terms-and-conditions.html",
         destination: "/terms",
-        permanent: true,
-      },
-      {
-        source: "/p/disclaimer.html",
-        destination: "/disclaimer",
         permanent: true,
       },
       { source: "/p/:slug.html", destination: "/", permanent: true },
