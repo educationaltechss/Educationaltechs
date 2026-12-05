@@ -66,7 +66,10 @@ export default function RootLayout({
           />
         )}
       </head>
-      <body className="min-h-screen flex flex-col bg-white dark:bg-gray-900 text-gray-900 dark:text-white">
+      <body
+        suppressHydrationWarning
+        className="min-h-screen flex flex-col bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+      >
         <TopNavbar />
         <main className="flex-1 pt-14 pb-14">{children}</main>
         <Footer />
