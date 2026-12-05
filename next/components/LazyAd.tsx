@@ -45,7 +45,7 @@ export default function LazyAd({
           }
         }
       },
-      { rootMargin: "200px" }
+      { rootMargin: "400px" }
     );
 
     observer.observe(el);
@@ -53,31 +53,48 @@ export default function LazyAd({
   }, [visible]);
 
   useEffect(() => {
-    if (!visible || pushedRef.current) return;
+    if (!visible || pushedRef.current || !client || !slot) return;
 
-    const rafId = window.requestAnimationFrame(() => {
+    let attempts = 0;
+    let timerId: number | undefined;
+
+    const tryPush = () => {
       const insEl = insRef.current;
       if (!insEl || pushedRef.current) return;
 
-      if (insEl.getAttribute("data-adsbygoogle-status")) {
+      if (
+        insEl.getAttribute("data-adsbygoogle-status") ||
+        insEl.getAttribute("data-ad-status")
+      ) {
         pushedRef.current = true;
         return;
       }
 
-      try {
-        const adsbygoogle = (window as unknown as { adsbygoogle?: unknown[] })
-          .adsbygoogle;
-        if (Array.isArray(adsbygoogle)) {
-          adsbygoogle.push({});
+      const win = window as unknown as { adsbygoogle?: unknown[] };
+      if (Array.isArray(win.adsbygoogle)) {
+        try {
+          win.adsbygoogle.push({});
           pushedRef.current = true;
+          return;
+        } catch (e) {
+          console.error("AdSense push error:", e);
         }
-      } catch (e) {
-        console.error("AdSense push error:", e);
       }
-    });
 
-    return () => window.cancelAnimationFrame(rafId);
-  }, [visible]);
+      attempts += 1;
+      if (attempts < 20) {
+        timerId = window.setTimeout(tryPush, 250);
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(tryPush);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (timerId) window.clearTimeout(timerId);
+    };
+  }, [visible, client, slot]);
+
+  if (!client || !slot) return null;
 
   const isInArticle = variant === "in-article";
 

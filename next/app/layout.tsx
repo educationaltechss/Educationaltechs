@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import TopNavbar from "@/components/TopNavbar";
@@ -26,7 +25,7 @@ export const metadata: Metadata = {
     siteName: "EducationalTechs",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-image.webp",
         width: 1200,
         height: 630,
         alt: "EducationalTechs",
@@ -60,12 +59,10 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         {ADSENSE_CLIENT && (
-          <Script
-            id="adsense-global-script"
+          <script
             async
             crossOrigin="anonymous"
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-            strategy="afterInteractive"
           />
         )}
       </head>
