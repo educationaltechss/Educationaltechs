@@ -4,10 +4,10 @@ import "./globals.css";
 import TopNavbar from "@/components/TopNavbar";
 import BottomNavbar from "@/components/BottomNavbar";
 import Footer from "@/components/Footer";
+import { ADSENSE_CLIENT } from "@/src/config/ads";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
-const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 export const metadata: Metadata = {

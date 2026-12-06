@@ -55,10 +55,7 @@ export default function LazyAd({
   useEffect(() => {
     if (!visible || pushedRef.current || !client || !slot) return;
 
-    let attempts = 0;
-    let timerId: number | undefined;
-
-    const tryPush = () => {
+    const rafId = window.requestAnimationFrame(() => {
       const insEl = insRef.current;
       if (!insEl || pushedRef.current) return;
 
@@ -70,28 +67,19 @@ export default function LazyAd({
         return;
       }
 
-      const win = window as unknown as { adsbygoogle?: unknown[] };
-      if (Array.isArray(win.adsbygoogle)) {
-        try {
-          win.adsbygoogle.push({});
-          pushedRef.current = true;
-          return;
-        } catch (e) {
-          console.error("AdSense push error:", e);
-        }
+      try {
+        const win = window as unknown as {
+          adsbygoogle?: { push: (obj: Record<string, unknown>) => void };
+        };
+        win.adsbygoogle = win.adsbygoogle || ([] as unknown as { push: (obj: Record<string, unknown>) => void });
+        win.adsbygoogle.push({});
+        pushedRef.current = true;
+      } catch (e) {
+        console.error("AdSense push error:", e);
       }
+    });
 
-      attempts += 1;
-      if (attempts < 20) {
-        timerId = window.setTimeout(tryPush, 250);
-      }
-    };
-
-    const rafId = window.requestAnimationFrame(tryPush);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      if (timerId) window.clearTimeout(timerId);
-    };
+    return () => window.cancelAnimationFrame(rafId);
   }, [visible, client, slot]);
 
   if (!client || !slot) return null;
