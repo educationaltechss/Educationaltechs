@@ -7,6 +7,7 @@ import {
   relatedPostsQuery,
 } from "@/src/sanity/queries";
 import PostBodyServer from "@/components/PostBodyServer";
+import InlineRelatedLink from "@/components/InlineRelatedLink";
 import LazyAd from "@/components/LazyAd";
 import { ADSENSE_CLIENT, AD_SLOTS } from "@/src/config/ads";
 import Image from "next/image";
@@ -137,6 +138,7 @@ function formatPostDate(dateString?: string): string | null {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -240,6 +242,13 @@ export default async function PostPage({ params }: PageProps) {
     slug: post.slug || cleanSlug,
   });
 
+  const validRelated = Array.isArray(related)
+    ? related.filter((item: any) => Boolean(item?.slug && item?.title))
+    : [];
+  const inlineRelatedLinks = validRelated.slice(0, 2);
+  const bottomRelatedPosts =
+    validRelated.length > 2 ? validRelated.slice(2) : validRelated;
+
   const postUrl = `${SITE_URL}/post/${post.slug}`;
   const mainImageUrl = post.mainImage?.asset
     ? urlFor(post.mainImage)?.width(1200).url() || undefined
@@ -272,6 +281,11 @@ export default async function PostPage({ params }: PageProps) {
   let blocksSinceLastAd = 0;
   let wordsSinceLastAd = 0;
   let inlineAdCount = 0;
+
+  const MIN_BLOCKS_BETWEEN_LINKS = 12;
+  const MAX_INLINE_LINKS = inlineRelatedLinks.length;
+  let blocksSinceLastLink = 0;
+  let inlineLinkCount = 0;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -443,6 +457,7 @@ export default async function PostPage({ params }: PageProps) {
               client={ADSENSE_CLIENT}
               slot={AD_SLOTS.inArticle}
               variant="auto"
+              eager
             />
           </div>
 
@@ -451,10 +466,11 @@ export default async function PostPage({ params }: PageProps) {
             <TableOfContents variant="collapsible" />
           </div>
 
-          {/* PLACEMENT #2: Spaced In-Article Fluid Ads */}
+          {/* PLACEMENT #2: Spaced In-Article Fluid Ads & Inline Related Links */}
           <div id="post-content">
             {post.body?.map((block: any, index: number) => {
               blocksSinceLastAd += 1;
+              blocksSinceLastLink += 1;
               wordsSinceLastAd += getBlockWordCount(block);
 
               const hasEnoughRemainingBlocks = index < post.body.length - 4;
@@ -476,9 +492,29 @@ export default async function PostPage({ params }: PageProps) {
                 inlineAdCount += 1;
               }
 
+              const currentInlineLink = inlineRelatedLinks[inlineLinkCount];
+              const showInlineLink =
+                Boolean(currentInlineLink) &&
+                !showAd &&
+                hasEnoughRemainingBlocks &&
+                isNormalParagraph &&
+                inlineLinkCount < MAX_INLINE_LINKS &&
+                blocksSinceLastLink >= MIN_BLOCKS_BETWEEN_LINKS;
+
+              if (showInlineLink) {
+                blocksSinceLastLink = 0;
+                inlineLinkCount += 1;
+              }
+
               return (
                 <div key={block._key || index}>
                   <PostBodyServer value={[block]} />
+                  {showInlineLink && (
+                    <InlineRelatedLink
+                      href={`/post/${currentInlineLink.slug}`}
+                      title={currentInlineLink.title}
+                    />
+                  )}
                   {showAd && (
                     <div className="my-8 min-h-30">
                       <LazyAd
@@ -606,11 +642,11 @@ export default async function PostPage({ params }: PageProps) {
           )}
 
           {/* Related Posts with Thumbnails */}
-          {Array.isArray(related) && related.length > 0 && (
+          {Array.isArray(bottomRelatedPosts) && bottomRelatedPosts.length > 0 && (
             <section className="mt-12">
               <h2 className="text-2xl font-bold mb-5">Related Posts</h2>
               <div className="grid gap-6 sm:grid-cols-2">
-                {related.map((r: any, index: number) => {
+                {bottomRelatedPosts.map((r: any, index: number) => {
                   const rawImage = r.mainImage || r.image;
                   const thumbUrl = rawImage?.asset
                     ? urlFor(rawImage)?.width(640).height(360).fit("crop").url() || null

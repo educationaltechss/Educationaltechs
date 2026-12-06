@@ -24,6 +24,7 @@ export default function LazyAd({
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
   const [visible, setVisible] = useState(eager);
+  const [unfilled, setUnfilled] = useState(false);
 
   useEffect(() => {
     if (visible) return;
@@ -53,11 +54,36 @@ export default function LazyAd({
   }, [visible]);
 
   useEffect(() => {
+    const insEl = insRef.current;
+    if (!visible || !insEl) return;
+
+    const checkStatus = () => {
+      if (insEl.getAttribute("data-ad-status") === "unfilled") {
+        setUnfilled(true);
+      }
+    };
+
+    checkStatus();
+    const mutationObserver = new MutationObserver(checkStatus);
+    mutationObserver.observe(insEl, {
+      attributes: true,
+      attributeFilter: ["data-ad-status"],
+    });
+
+    return () => mutationObserver.disconnect();
+  }, [visible]);
+
+  useEffect(() => {
     if (!visible || pushedRef.current || !client || !slot) return;
 
-    const rafId = window.requestAnimationFrame(() => {
+    let attempts = 0;
+    let timerId: number | undefined;
+    let rafId: number | undefined;
+
+    const tryPush = () => {
       const insEl = insRef.current;
-      if (!insEl || pushedRef.current) return;
+      const boxEl = containerRef.current;
+      if (!insEl || !boxEl || pushedRef.current) return;
 
       if (
         insEl.getAttribute("data-adsbygoogle-status") ||
@@ -67,22 +93,36 @@ export default function LazyAd({
         return;
       }
 
+      if (boxEl.getBoundingClientRect().width <= 0) {
+        attempts += 1;
+        if (attempts < 15) {
+          timerId = window.setTimeout(tryPush, 200);
+        }
+        return;
+      }
+
       try {
         const win = window as unknown as {
           adsbygoogle?: { push: (obj: Record<string, unknown>) => void };
         };
-        win.adsbygoogle = win.adsbygoogle || ([] as unknown as { push: (obj: Record<string, unknown>) => void });
+        win.adsbygoogle =
+          win.adsbygoogle ||
+          ([] as unknown as { push: (obj: Record<string, unknown>) => void });
         win.adsbygoogle.push({});
         pushedRef.current = true;
       } catch (e) {
         console.error("AdSense push error:", e);
       }
-    });
+    };
 
-    return () => window.cancelAnimationFrame(rafId);
+    rafId = window.requestAnimationFrame(tryPush);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (timerId) window.clearTimeout(timerId);
+    };
   }, [visible, client, slot]);
 
-  if (!client || !slot) return null;
+  if (!client || !slot || unfilled) return null;
 
   const isInArticle = variant === "in-article";
 
