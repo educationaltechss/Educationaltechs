@@ -5,10 +5,10 @@ import TopNavbar from "@/components/TopNavbar";
 import BottomNavbar from "@/components/BottomNavbar";
 import Footer from "@/components/Footer";
 import { ADSENSE_CLIENT } from "@/src/config/ads";
+import { GA_MEASUREMENT_ID } from "@/src/config/analytics";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
