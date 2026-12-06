@@ -24,8 +24,9 @@ export default function LazyAd({
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
   const [visible, setVisible] = useState(eager);
-  const [unfilled, setUnfilled] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
+  // 1. Trigger visibility when near viewport (or immediately if eager)
   useEffect(() => {
     if (visible) return;
     const el = containerRef.current;
@@ -53,26 +54,7 @@ export default function LazyAd({
     return () => observer.disconnect();
   }, [visible]);
 
-  useEffect(() => {
-    const insEl = insRef.current;
-    if (!visible || !insEl) return;
-
-    const checkStatus = () => {
-      if (insEl.getAttribute("data-ad-status") === "unfilled") {
-        setUnfilled(true);
-      }
-    };
-
-    checkStatus();
-    const mutationObserver = new MutationObserver(checkStatus);
-    mutationObserver.observe(insEl, {
-      attributes: true,
-      attributeFilter: ["data-ad-status"],
-    });
-
-    return () => mutationObserver.disconnect();
-  }, [visible]);
-
+  // 2. Push to AdSense once visible and container has a non-zero width
   useEffect(() => {
     if (!visible || pushedRef.current || !client || !slot) return;
 
@@ -122,7 +104,42 @@ export default function LazyAd({
     };
   }, [visible, client, slot]);
 
-  if (!client || !slot || unfilled) return null;
+  // 3. Watch data-ad-status with a 3s grace period; keep <ins> mounted so late fills still work
+  useEffect(() => {
+    const insEl = insRef.current;
+    if (!visible || !insEl) return;
+
+    let collapseTimer: number | undefined;
+
+    const syncStatus = () => {
+      const status = insEl.getAttribute("data-ad-status");
+      if (status === "filled") {
+        window.clearTimeout(collapseTimer);
+        setCollapsed(false);
+      } else if (status === "unfilled") {
+        window.clearTimeout(collapseTimer);
+        collapseTimer = window.setTimeout(() => {
+          if (insEl.getAttribute("data-ad-status") === "unfilled") {
+            setCollapsed(true);
+          }
+        }, 3000);
+      }
+    };
+
+    syncStatus();
+    const observer = new MutationObserver(syncStatus);
+    observer.observe(insEl, {
+      attributes: true,
+      attributeFilter: ["data-ad-status"],
+    });
+
+    return () => {
+      window.clearTimeout(collapseTimer);
+      observer.disconnect();
+    };
+  }, [visible]);
+
+  if (!client || !slot) return null;
 
   const isInArticle = variant === "in-article";
 
@@ -130,7 +147,9 @@ export default function LazyAd({
     <div
       ref={containerRef}
       aria-label="Advertisement"
-      className={`my-8 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/60 p-3 sm:p-4 text-center overflow-hidden ${className}`}
+      className={`${
+        collapsed ? "hidden" : "my-8"
+      } rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-900/60 p-3 sm:p-4 text-center overflow-hidden ${className}`}
     >
       <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-2">
         Advertisement
