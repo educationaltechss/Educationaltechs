@@ -21,6 +21,7 @@ import BackToTopButton from "@/components/BackToTopButton";
 import { notFound, permanentRedirect } from "next/navigation";
 
 const SITE_URL = "https://educationaltechs.com";
+const CACHE_REVALIDATE_SECONDS = 3600;
 
 const DEFAULT_AUTHOR_BIO =
   "Founder of EducationalTechs, exploring the intersections of education, emerging technology, career growth, space exploration, and science. Focused on turning complex ideas and new discoveries into clear, actionable guides for students, professionals, and curious minds.";
@@ -83,7 +84,16 @@ function getClient() {
 }
 
 const getPost = cache(async (slug: string) => {
-  return getClient().fetch(singlePostQuery, { slug });
+  return getClient().fetch(
+    singlePostQuery,
+    { slug },
+    {
+      next: {
+        revalidate: CACHE_REVALIDATE_SECONDS,
+        tags: ["posts", `post:${slug}`],
+      },
+    }
+  );
 });
 
 const getLegacyPostSlug = cache(async (legacySlug: string) => {
@@ -91,9 +101,28 @@ const getLegacyPostSlug = cache(async (legacySlug: string) => {
     `*[_type == "post" && !(_id in path("drafts.**")) && $legacySlug in legacySlugs][0]{
       "currentSlug": slug.current
     }`,
-    { legacySlug }
+    { legacySlug },
+    {
+      next: {
+        revalidate: CACHE_REVALIDATE_SECONDS,
+        tags: ["posts"],
+      },
+    }
   );
   return match?.currentSlug || null;
+});
+
+const getRelatedPosts = cache(async (slug: string) => {
+  return getClient().fetch(
+    relatedPostsQuery,
+    { slug },
+    {
+      next: {
+        revalidate: CACHE_REVALIDATE_SECONDS,
+        tags: ["posts"],
+      },
+    }
+  );
 });
 
 function getBlockWordCount(block: any): number {
@@ -216,13 +245,22 @@ export async function generateMetadata({
 }
 
 export async function generateStaticParams() {
-  const slugs: { slug: string }[] = await getClient().fetch(allPostsSlugsQuery);
+  const slugs: { slug: string }[] = await getClient().fetch(
+    allPostsSlugsQuery,
+    {},
+    {
+      next: {
+        revalidate: CACHE_REVALIDATE_SECONDS,
+        tags: ["posts"],
+      },
+    }
+  );
   return slugs
     .filter((post) => Boolean(post?.slug))
     .map((post) => ({ slug: post.slug }));
 }
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params;
@@ -238,9 +276,7 @@ export default async function PostPage({ params }: PageProps) {
     return notFound();
   }
 
-  const related = await getClient().fetch(relatedPostsQuery, {
-    slug: post.slug || cleanSlug,
-  });
+  const related = await getRelatedPosts(post.slug || cleanSlug);
 
   const validRelated = Array.isArray(related)
     ? related.filter((item: any) => Boolean(item?.slug && item?.title))
@@ -273,6 +309,7 @@ export default async function PostPage({ params }: PageProps) {
 
   const authorName = post.author?.name || "Vikash Kushwaha";
   const authorBio = post.author?.bio || DEFAULT_AUTHOR_BIO;
+  const primaryCategory = post.categories?.[0];
 
   const MIN_BLOCKS_BETWEEN_ADS = 16;
   const MIN_WORDS_BETWEEN_ADS = 350;
@@ -287,33 +324,66 @@ export default async function PostPage({ params }: PageProps) {
   let blocksSinceLastLink = 0;
   let inlineLinkCount = 0;
 
+  const breadcrumbItems = [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Home",
+      item: SITE_URL,
+    },
+    ...(primaryCategory?.slug
+      ? [
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: primaryCategory.title,
+            item: `${SITE_URL}/category/${primaryCategory.slug}`,
+          },
+        ]
+      : []),
+    {
+      "@type": "ListItem",
+      position: primaryCategory?.slug ? 3 : 2,
+      name: post.title,
+      item: postUrl,
+    },
+  ];
+
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    headline: post.title,
-    description: post.excerpt || DEFAULT_SITE_DESCRIPTION,
-    image: mainImageUrl ? [mainImageUrl] : [],
-    timeRequired: `PT${readingTimeMinutes}M`,
-    author: {
-      "@type": "Person",
-      name: authorName,
-      url: SITE_URL,
-      sameAs: AUTHOR_SOCIALS.map((s) => s.href),
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "EducationalTechs",
-      logo: {
-        "@type": "ImageObject",
-        url: `${SITE_URL}/logo.webp`,
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        headline: post.title,
+        description: post.excerpt || DEFAULT_SITE_DESCRIPTION,
+        image: mainImageUrl ? [mainImageUrl] : [],
+        timeRequired: `PT${readingTimeMinutes}M`,
+        author: {
+          "@type": "Person",
+          name: authorName,
+          url: SITE_URL,
+          sameAs: AUTHOR_SOCIALS.map((s) => s.href),
+        },
+        publisher: {
+          "@type": "Organization",
+          name: "EducationalTechs",
+          logo: {
+            "@type": "ImageObject",
+            url: `${SITE_URL}/logo.webp`,
+          },
+        },
+        datePublished: rawPublished,
+        dateModified: rawUpdated || rawPublished,
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": postUrl,
+        },
       },
-    },
-    datePublished: rawPublished,
-    dateModified: rawUpdated || rawPublished,
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": postUrl,
-    },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: breadcrumbItems,
+      },
+    ],
   };
 
   return (
@@ -333,16 +403,16 @@ export default async function PostPage({ params }: PageProps) {
             <Link href="/" className="hover:underline">
               Home
             </Link>
-            {post.categories?.[0] && (
+            {primaryCategory && (
               <>
                 <span className="mx-2" aria-hidden="true">
                   &gt;
                 </span>
                 <Link
-                  href={`/category/${post.categories[0].slug}`}
+                  href={`/category/${primaryCategory.slug}`}
                   className="hover:underline"
                 >
-                  {post.categories[0].title}
+                  {primaryCategory.title}
                 </Link>
               </>
             )}

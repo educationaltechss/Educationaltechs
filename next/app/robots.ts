@@ -1,15 +1,14 @@
 import type { MetadataRoute } from "next";
 
+const SITE_URL = "https://educationaltechs.com";
+
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/api/"],
-      },
-    ],
-    sitemap: "https://educationaltechs.com/sitemap.xml",
-    host: "https://educationaltechs.com",
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/api/", "/studio/"],
+    },
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
