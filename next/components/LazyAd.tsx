@@ -13,6 +13,11 @@ interface LazyAdProps {
   className?: string;
 }
 
+const ALLOWED_HOSTS = new Set([
+  "educationaltechs.com",
+  "www.educationaltechs.com",
+]);
+
 export default function LazyAd({
   slot,
   client = ADSENSE_CLIENT,
@@ -23,12 +28,23 @@ export default function LazyAd({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
+  const [isAllowedHost, setIsAllowedHost] = useState(false);
   const [visible, setVisible] = useState(eager);
   const [collapsed, setCollapsed] = useState(false);
 
+  // 0. Verify production hostname on client
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      ALLOWED_HOSTS.has(window.location.hostname)
+    ) {
+      setIsAllowedHost(true);
+    }
+  }, []);
+
   // 1. Trigger visibility when near viewport (or immediately if eager)
   useEffect(() => {
-    if (visible) return;
+    if (!isAllowedHost || visible) return;
     const el = containerRef.current;
     if (!el) return;
 
@@ -52,11 +68,13 @@ export default function LazyAd({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visible]);
+  }, [isAllowedHost, visible]);
 
   // 2. Push to AdSense once visible and container has a non-zero width
   useEffect(() => {
-    if (!visible || pushedRef.current || !client || !slot) return;
+    if (!isAllowedHost || !visible || pushedRef.current || !client || !slot) {
+      return;
+    }
 
     let attempts = 0;
     let timerId: number | undefined;
@@ -102,12 +120,12 @@ export default function LazyAd({
       if (rafId) window.cancelAnimationFrame(rafId);
       if (timerId) window.clearTimeout(timerId);
     };
-  }, [visible, client, slot]);
+  }, [isAllowedHost, visible, client, slot]);
 
   // 3. Watch data-ad-status with a 3s grace period; keep <ins> mounted so late fills still work
   useEffect(() => {
     const insEl = insRef.current;
-    if (!visible || !insEl) return;
+    if (!isAllowedHost || !visible || !insEl) return;
 
     let collapseTimer: number | undefined;
 
@@ -137,9 +155,9 @@ export default function LazyAd({
       window.clearTimeout(collapseTimer);
       observer.disconnect();
     };
-  }, [visible]);
+  }, [isAllowedHost, visible]);
 
-  if (!client || !slot) return null;
+  if (!client || !slot || !isAllowedHost) return null;
 
   const isInArticle = variant === "in-article";
 

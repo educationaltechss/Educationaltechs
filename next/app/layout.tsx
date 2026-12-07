@@ -10,6 +10,10 @@ import { GA_MEASUREMENT_ID } from "@/src/config/analytics";
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
 
+const IS_PRODUCTION =
+  process.env.VERCEL_ENV === "production" ||
+  (!process.env.VERCEL_ENV && process.env.NODE_ENV === "production");
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -58,7 +62,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {ADSENSE_CLIENT && (
+        {ADSENSE_CLIENT && IS_PRODUCTION && (
           <script
             async
             crossOrigin="anonymous"
@@ -74,7 +78,7 @@ export default function RootLayout({
         <main className="flex-1 pt-14 pb-14">{children}</main>
         <Footer />
         <BottomNavbar />
-        {GA_MEASUREMENT_ID ? (
+        {GA_MEASUREMENT_ID && IS_PRODUCTION ? (
           <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />
         ) : null}
       </body>
