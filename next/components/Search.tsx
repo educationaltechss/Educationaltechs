@@ -26,6 +26,7 @@ export default function Search() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const desktopContainerRef = useRef<HTMLDivElement | null>(null);
+  const mobileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -90,6 +91,23 @@ export default function Search() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
+
+  // Lock background scroll and focus input when mobile search opens
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const focusTimer = window.setTimeout(() => {
+      mobileInputRef.current?.focus();
+    }, 50);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.clearTimeout(focusTimer);
+    };
+  }, [mobileOpen]);
 
   const showDesktopPopover =
     dropdownOpen && query.trim().length >= 2 && (loading || results.length > 0);
@@ -184,7 +202,7 @@ export default function Search() {
       <button
         type="button"
         aria-label="Open search"
-        className="md:hidden p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        className="md:hidden p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors touch-manipulation"
         onClick={() => setMobileOpen(true)}
       >
         <SearchIcon
@@ -200,18 +218,34 @@ export default function Search() {
           role="dialog"
           aria-modal="true"
           aria-label="Search articles"
-          className="fixed inset-0 bg-white dark:bg-gray-950 z-50 flex flex-col"
+          className="fixed inset-0 bg-white dark:bg-gray-950 z-100 flex flex-col"
         >
           <div className="flex items-center gap-2 p-3 border-b border-gray-200 dark:border-gray-800">
-            <input
-              type="search"
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search posts..."
-              aria-label="Search posts"
-              className="flex-1 px-3.5 py-2 text-sm border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white"
-            />
+            <div className="relative flex-1 flex items-center">
+              <input
+                ref={mobileInputRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search posts..."
+                aria-label="Search posts"
+                className="w-full px-3.5 py-2 pr-9 text-sm border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white"
+              />
+              {query.length > 0 && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setQuery("");
+                    setResults([]);
+                    mobileInputRef.current?.focus();
+                  }}
+                  className="absolute right-2 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <button
               type="button"
               aria-label="Close search"
@@ -227,6 +261,11 @@ export default function Search() {
           </div>
 
           <div className="flex-1 overflow-y-auto p-3">
+            {query.trim().length > 0 && query.trim().length < 2 && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 px-2 py-2">
+                Type at least 2 characters to search.
+              </p>
+            )}
             {loading && (
               <p className="text-sm text-gray-500 dark:text-gray-400 px-2 py-3">
                 Searching…
@@ -253,10 +292,10 @@ export default function Search() {
                       <Image
                         src={post.thumbnail}
                         alt={post.title}
-                        width={52}
-                        height={52}
+                        width={48}
+                        height={48}
                         unoptimized
-                        className="w-13 h-13 rounded-md object-cover shrink-0 bg-gray-100 dark:bg-gray-800"
+                        className="w-12 h-12 rounded-md object-cover shrink-0 bg-gray-100 dark:bg-gray-800"
                       />
                     )}
                     <div className="min-w-0 flex-1">
