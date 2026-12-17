@@ -27,6 +27,28 @@ function slugifyHeading(text: string): string {
     .replace(/\s+/g, "-");
 }
 
+function getYouTubeId(url?: string): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "youtu.be") {
+      return parsed.pathname.slice(1).split("/")[0] || null;
+    }
+    if (parsed.hostname.includes("youtube.com")) {
+      if (parsed.pathname === "/watch") {
+        return parsed.searchParams.get("v");
+      }
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      if (parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "v") {
+        return parts[1] || null;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export default function PostBodyServer({ value }: { value: any }) {
   let paragraphCount = 0;
 
@@ -97,6 +119,30 @@ export default function PostBodyServer({ value }: { value: any }) {
                 </table>
               </div>
             ),
+            youtube: ({ value: yt }: { value?: { url?: string; caption?: string } }) => {
+              const videoId = getYouTubeId(yt?.url);
+              if (!videoId) return null;
+
+              return (
+                <figure className="my-6 not-prose">
+                  <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-black">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+                      title={yt?.caption || "YouTube video player"}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      loading="lazy"
+                      className="h-full w-full border-0"
+                    />
+                  </div>
+                  {yt?.caption && (
+                    <figcaption className="text-center text-xs text-gray-500 dark:text-gray-400 mt-2">
+                      {yt.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              );
+            },
           },
           marks: {
             link: ({ children, value: linkVal }) => {
