@@ -15,7 +15,7 @@ const QUICK_LINKS = [
   { label: "Contact", href: "/contact" },
   { label: "Terms & Conditions", href: "/terms" },
   { label: "Privacy Policy", href: "/privacy" },
-  { label: "FAQs", href: "/faq" },
+  { label: "FAQs", href: "/faqs" },
 ];
 
 const CATEGORY_LINKS = [
