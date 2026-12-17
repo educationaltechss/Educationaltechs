@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
+
 export const metadata: Metadata = {
-  title: "About Us | EducationalTechs",
+  title: "About Us",
   description:
     "Learn about EducationalTechs, our mission to publish clear education, technology, career, and science guides, and our editorial standards.",
-  alternates: { canonical: "https://educationaltechs.com/about" },
+  alternates: { canonical: `${SITE_URL}/about` },
 };
 
 export default function AboutPage() {

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { client } from "@/src/sanity/client";
 
-const SITE_URL = "https://educationaltechs.com";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
+const CACHE_REVALIDATE_SECONDS = 604800; // 7 days
 
-const FEED_POSTS_QUERY = `*[_type == "post" && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...30] {
+const FEED_POSTS_QUERY = `*[_type == "post" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...30] {
   title,
   "slug": slug.current,
   excerpt,
@@ -21,16 +23,24 @@ function escapeXml(unsafe: string): string {
     .replace(/'/g, "&apos;");
 }
 
-export const revalidate = 3600; // Refresh feed every hour
+export const revalidate = 604800;
 
 export async function GET() {
   try {
-    const posts = await client.fetch(FEED_POSTS_QUERY);
+    const posts = await client.fetch(
+      FEED_POSTS_QUERY,
+      {},
+      {
+        next: {
+          revalidate: CACHE_REVALIDATE_SECONDS,
+          tags: ["posts"],
+        },
+      }
+    );
     const items = Array.isArray(posts) ? posts : [];
-    const lastBuildDate =
-      items[0]?.publishedAt
-        ? new Date(items[0].publishedAt).toUTCString()
-        : new Date().toUTCString();
+    const lastBuildDate = items[0]?.publishedAt
+      ? new Date(items[0].publishedAt).toUTCString()
+      : new Date().toUTCString();
 
     const itemsXml = items
       .map((post: any) => {
@@ -73,7 +83,8 @@ export async function GET() {
       status: 200,
       headers: {
         "Content-Type": "application/rss+xml; charset=utf-8",
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600",
+        "Cache-Control":
+          "public, s-maxage=604800, stale-while-revalidate=86400",
       },
     });
   } catch (err) {

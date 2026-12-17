@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import "./globals.css";
 
 export default function GlobalError({
   error,
@@ -15,12 +16,12 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body>
+      <body className="min-h-screen bg-white dark:bg-gray-900 text-gray-900 dark:text-white">
         <div className="max-w-3xl mx-auto py-20 px-4 text-center">
           <h2 className="text-2xl font-bold mb-4">Something went wrong</h2>
-          <p className="text-gray-600 mb-6">
-            We’re sorry, but an unexpected error occurred. Please try again or
-            head back to the home page.
+          <p className="text-gray-600 dark:text-gray-400 mb-6">
+            We&apos;re sorry, but an unexpected error occurred. Please try again
+            or head back to the home page.
           </p>
 
           <button
@@ -32,7 +33,10 @@ export default function GlobalError({
           </button>
 
           <div className="mt-4">
-            <a href="/" className="text-blue-600 hover:underline">
+            <a
+              href="/"
+              className="text-blue-600 dark:text-blue-400 hover:underline"
+            >
               Back to Home
             </a>
           </div>

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
+
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
     "Read the EducationalTechs Privacy Policy covering cookies, analytics, Google AdSense advertising, newsletter subscriptions, and comments.",
-  alternates: { canonical: "https://educationaltechs.com/privacy" },
+  alternates: { canonical: `${SITE_URL}/privacy` },
 };
 
 export default function PrivacyPolicyPage() {
@@ -21,7 +24,7 @@ export default function PrivacyPolicyPage() {
       </header>
 
       <p className="leading-relaxed">
-        <strong>EducationalTechs</strong> (<code>https://educationaltechs.com</code>) values your
+        <strong>EducationalTechs</strong> (<code>{SITE_URL}</code>) values your
         privacy. This Privacy Policy explains how we collect, use, and protect information when
         you browse articles, subscribe to our newsletter, leave comments, or contact us.
       </p>

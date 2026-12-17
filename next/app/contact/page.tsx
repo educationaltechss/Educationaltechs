@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ContactForm from "@/components/ContactForm";
 
-const SITE_URL = "https://educationaltechs.com";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
 
 export const metadata: Metadata = {
   title: "Contact Us",

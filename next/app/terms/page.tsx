@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
+
 export const metadata: Metadata = {
-  title: "Terms & Conditions | EducationalTechs",
+  title: "Terms & Conditions",
   description:
     "Review the Terms & Conditions governing your use of EducationalTechs articles, comments, and resources.",
-  alternates: { canonical: "https://educationaltechs.com/terms" },
+  alternates: { canonical: `${SITE_URL}/terms` },
 };
 
 export default function TermsPage() {

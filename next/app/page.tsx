@@ -1,9 +1,22 @@
-import { client } from "@/src/sanity/sanityImage"; // sanity client
+import { client } from "@/src/sanity/sanityImage";
 import { allPostsQuery } from "@/src/sanity/queries";
-import PostsGrid from "@/components/PostsGrid"; // 
+import PostsGrid from "@/components/PostsGrid";
+
+const CACHE_REVALIDATE_SECONDS = 604800;
+
+export const revalidate = CACHE_REVALIDATE_SECONDS;
 
 export default async function BlogPage() {
-  const posts = await client.fetch(allPostsQuery);
+  const posts = await client.fetch(
+    allPostsQuery,
+    {},
+    {
+      next: {
+        revalidate: CACHE_REVALIDATE_SECONDS,
+        tags: ["posts"],
+      },
+    }
+  );
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">

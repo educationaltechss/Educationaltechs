@@ -12,7 +12,9 @@ import { urlFor } from "@/src/sanity/sanityImage";
 import LazyAd from "@/components/LazyAd";
 import { ADSENSE_CLIENT, AD_SLOTS } from "@/src/config/ads";
 
-const SITE_URL = "https://educationaltechs.com";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
+const CACHE_REVALIDATE_SECONDS = 604800;
 
 const FEATURED_CATEGORIES = [
   { label: "All", href: "/" },
@@ -28,7 +30,16 @@ type PageProps = {
 };
 
 const getCategoryPosts = cache(async (slug: string) => {
-  return client.fetch(categoryPostsQuery, { slug });
+  return client.fetch(
+    categoryPostsQuery,
+    { slug },
+    {
+      next: {
+        revalidate: CACHE_REVALIDATE_SECONDS,
+        tags: ["posts", "categories"],
+      },
+    }
+  );
 });
 
 function formatCategoryTitle(slug: string): string {
@@ -46,6 +57,7 @@ function formatDate(dateString?: string): string | null {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -94,13 +106,22 @@ export async function generateMetadata({
 }
 
 export async function generateStaticParams() {
-  const slugs: { slug: string }[] = await client.fetch(allCategoriesSlugsQuery);
+  const slugs: { slug: string }[] = await client.fetch(
+    allCategoriesSlugsQuery,
+    {},
+    {
+      next: {
+        revalidate: CACHE_REVALIDATE_SECONDS,
+        tags: ["categories"],
+      },
+    }
+  );
   return slugs
     .filter((cat) => Boolean(cat?.slug))
     .map((cat) => ({ slug: cat.slug }));
 }
 
-export const revalidate = 60;
+export const revalidate = 604800;
 
 export default async function CategoryPage({ params }: PageProps) {
   const { slug } = await params;

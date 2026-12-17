@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { client } from "@/src/sanity/client";
 
-const SITE_URL = "https://educationaltechs.com";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
+const CACHE_REVALIDATE_SECONDS = 604800;
 
 export const metadata: Metadata = {
-  title: "Sitemap | EducationalTechs",
+  title: "Sitemap",
   description:
     "Browse all pages, categories, and published articles on EducationalTechs.",
   alternates: {
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 3600;
+export const revalidate = 604800;
 
 const EXCLUDED_POST_SLUGS = [
   "about-us",
@@ -52,7 +54,7 @@ const STATIC_PAGES = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
-  { label: "FAQs", href: "/faq" },
+  { label: "FAQs", href: "/faqs" },
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms & Conditions", href: "/terms" },
   { label: "XML Sitemap", href: "/sitemap.xml" },
@@ -67,6 +69,7 @@ function formatDate(dateString?: string): string | null {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -75,7 +78,16 @@ export default async function HtmlSitemapPage() {
     categories?: SitemapCategory[];
     posts?: SitemapPost[];
   } = client
-    ? await client.fetch(SITEMAP_DATA_QUERY, { excluded: EXCLUDED_POST_SLUGS })
+    ? await client.fetch(
+        SITEMAP_DATA_QUERY,
+        { excluded: EXCLUDED_POST_SLUGS },
+        {
+          next: {
+            revalidate: CACHE_REVALIDATE_SECONDS,
+            tags: ["posts", "categories"],
+          },
+        }
+      )
     : { categories: [], posts: [] };
 
   const categories = (data?.categories ?? []).filter((c) => Boolean(c?.slug));

@@ -20,8 +20,9 @@ import ReadingProgressBar from "@/components/ReadingProgressBar";
 import BackToTopButton from "@/components/BackToTopButton";
 import { notFound, permanentRedirect } from "next/navigation";
 
-const SITE_URL = "https://educationaltechs.com";
-const CACHE_REVALIDATE_SECONDS = 3600;
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
+const CACHE_REVALIDATE_SECONDS = 604800;
 
 const DEFAULT_AUTHOR_BIO =
   "Founder of EducationalTechs, exploring the intersections of education, emerging technology, career growth, space exploration, and science. Focused on turning complex ideas and new discoveries into clear, actionable guides for students, professionals, and curious minds.";
@@ -206,7 +207,7 @@ export async function generateMetadata({
     post.seo?.metaDescription || post.excerpt || DEFAULT_SITE_DESCRIPTION;
   const postUrl = `${SITE_URL}/post/${post.slug}`;
   const ogImageUrl = post.mainImage?.asset
-    ? urlFor(post.mainImage)?.width(1200).height(630).url() ||
+    ? urlFor(post.mainImage)?.width(1200).height(630).fit("crop").url() ||
       `${SITE_URL}/og-image.webp`
     : `${SITE_URL}/og-image.webp`;
 
@@ -260,7 +261,7 @@ export async function generateStaticParams() {
     .map((post) => ({ slug: post.slug }));
 }
 
-export const revalidate = 3600;
+export const revalidate = 604800;
 
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params;

@@ -1,5 +1,27 @@
 import { PortableTextComponents } from "@portabletext/react";
 
+function getYouTubeId(url?: string): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "youtu.be") {
+      return parsed.pathname.slice(1).split("/")[0] || null;
+    }
+    if (parsed.hostname.includes("youtube.com")) {
+      if (parsed.pathname === "/watch") {
+        return parsed.searchParams.get("v");
+      }
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      if (parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "v") {
+        return parts[1] || null;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export const portableTextComponents: PortableTextComponents = {
   types: {
     // ✅ Custom image rendering
@@ -29,6 +51,31 @@ export const portableTextComponents: PortableTextComponents = {
         </tbody>
       </table>
     ),
+    // ✅ YouTube video rendering
+    youtube: ({ value }) => {
+      const videoId = getYouTubeId(value?.url);
+      if (!videoId) return null;
+
+      return (
+        <figure className="my-6">
+          <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-gray-300 dark:border-gray-700 bg-black">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+              title={value?.caption || "YouTube video player"}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              loading="lazy"
+              className="h-full w-full border-0"
+            />
+          </div>
+          {value?.caption && (
+            <figcaption className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
+              {value.caption}
+            </figcaption>
+          )}
+        </figure>
+      );
+    },
   },
   marks: {
     link: ({ children, value }) => (
