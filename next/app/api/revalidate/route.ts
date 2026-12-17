@@ -12,18 +12,21 @@ export async function POST(req: NextRequest) {
     const type = body?._type as string | undefined;
     const slug = body?.slug?.current as string | undefined;
 
-    revalidateTag("posts", "max");
-    revalidatePath("/");
-    revalidatePath("/sitemap.xml");
-    revalidatePath("/feed.xml");
-
     if (type === "post" && slug) {
       revalidateTag(`post:${slug}`, "max");
       revalidatePath(`/post/${slug}`);
-    }
-
-    if (type === "category" && slug) {
+      revalidatePath("/");
+      revalidatePath("/sitemap.xml");
+      revalidatePath("/feed.xml");
+    } else if (type === "category" && slug) {
       revalidatePath(`/category/${slug}`);
+      revalidatePath("/sitemap.xml");
+    } else {
+      // Fallback for other document types (author, settings, etc.)
+      revalidateTag("posts", "max");
+      revalidatePath("/");
+      revalidatePath("/sitemap.xml");
+      revalidatePath("/feed.xml");
     }
 
     return NextResponse.json({

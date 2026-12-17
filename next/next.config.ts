@@ -11,15 +11,24 @@ const nextConfig = {
         protocol: "https",
         hostname: "educationaltechs.com",
       },
+      {
+        protocol: "https",
+        hostname: "www.educationaltechs.com",
+      },
     ],
-    // Only use this in dev if you hit private IP resolution issues
-    dangerouslyAllowLocalIP: true,
+    // Only enable in local dev if you hit private IP resolution issues
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
   },
   async redirects() {
     return [
       // 1. Old Blogger post URLs (/YYYY/MM/old-slug.html -> /post/old-slug)
       {
         source: "/:year(\\d{4})/:month(\\d{2})/:slug.html",
+        destination: "/post/:slug",
+        permanent: true,
+      },
+      {
+        source: "/:year(\\d{4})/:month(\\d{2})/:slug",
         destination: "/post/:slug",
         permanent: true,
       },
