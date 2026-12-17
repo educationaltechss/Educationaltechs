@@ -69,5 +69,9 @@ export default defineType({
       type: 'table',
       title: 'Table',
     }),
+    defineArrayMember({
+      type: 'youtube',
+      title: 'YouTube',
+    }),
   ],
 })
