@@ -4,7 +4,7 @@ import PostsGrid from "@/components/PostsGrid";
 
 const CACHE_REVALIDATE_SECONDS = 604800;
 
-export const revalidate = CACHE_REVALIDATE_SECONDS;
+export const revalidate = 604800;
 
 export default async function BlogPage() {
   const posts = await client.fetch(
