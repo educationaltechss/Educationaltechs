@@ -18,11 +18,10 @@ import SubscribeForm from "@/components/SubscribeForm";
 import ShareBar from "@/components/ShareBar";
 import ReadingProgressBar from "@/components/ReadingProgressBar";
 import BackToTopButton from "@/components/BackToTopButton";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
-const CACHE_REVALIDATE_SECONDS = 604800;
 
 const DEFAULT_AUTHOR_BIO =
   "Founder of EducationalTechs, exploring the intersections of education, emerging technology, career growth, space exploration, and science. Focused on turning complex ideas and new discoveries into clear, actionable guides for students, professionals, and curious minds.";
@@ -77,6 +76,8 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
+export const dynamic = "force-static";
+
 function getClient() {
   if (!client) {
     throw new Error("Sanity client is not initialized.");
@@ -85,45 +86,11 @@ function getClient() {
 }
 
 const getPost = cache(async (slug: string) => {
-  return getClient().fetch(
-    singlePostQuery,
-    { slug },
-    {
-      next: {
-        revalidate: CACHE_REVALIDATE_SECONDS,
-        tags: ["posts", `post:${slug}`],
-      },
-    }
-  );
-});
-
-const getLegacyPostSlug = cache(async (legacySlug: string) => {
-  const match = await getClient().fetch<{ currentSlug?: string } | null>(
-    `*[_type == "post" && !(_id in path("drafts.**")) && $legacySlug in legacySlugs][0]{
-      "currentSlug": slug.current
-    }`,
-    { legacySlug },
-    {
-      next: {
-        revalidate: CACHE_REVALIDATE_SECONDS,
-        tags: ["posts"],
-      },
-    }
-  );
-  return match?.currentSlug || null;
+  return getClient().fetch(singlePostQuery, { slug });
 });
 
 const getRelatedPosts = cache(async (slug: string) => {
-  return getClient().fetch(
-    relatedPostsQuery,
-    { slug },
-    {
-      next: {
-        revalidate: CACHE_REVALIDATE_SECONDS,
-        tags: ["posts"],
-      },
-    }
-  );
+  return getClient().fetch(relatedPostsQuery, { slug });
 });
 
 function getBlockWordCount(block: any): number {
@@ -186,14 +153,7 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const cleanSlug = String(slug);
-  let post = await getPost(cleanSlug);
-
-  if (!post) {
-    const canonicalSlug = await getLegacyPostSlug(cleanSlug);
-    if (canonicalSlug && canonicalSlug !== cleanSlug) {
-      post = await getPost(canonicalSlug);
-    }
-  }
+  const post = await getPost(cleanSlug);
 
   if (!post) {
     return {
@@ -207,8 +167,13 @@ export async function generateMetadata({
     post.seo?.metaDescription || post.excerpt || DEFAULT_SITE_DESCRIPTION;
   const postUrl = `${SITE_URL}/post/${post.slug}`;
   const ogImageUrl = post.mainImage?.asset
-    ? urlFor(post.mainImage)?.width(1200).height(630).fit("crop").url() ||
-      `${SITE_URL}/og-image.webp`
+    ? urlFor(post.mainImage)
+        ?.width(1200)
+        .height(630)
+        .fit("crop")
+        .auto("format")
+        .quality(80)
+        .url() || `${SITE_URL}/og-image.webp`
     : `${SITE_URL}/og-image.webp`;
 
   return {
@@ -246,22 +211,11 @@ export async function generateMetadata({
 }
 
 export async function generateStaticParams() {
-  const slugs: { slug: string }[] = await getClient().fetch(
-    allPostsSlugsQuery,
-    {},
-    {
-      next: {
-        revalidate: CACHE_REVALIDATE_SECONDS,
-        tags: ["posts"],
-      },
-    }
-  );
+  const slugs: { slug: string }[] = await getClient().fetch(allPostsSlugsQuery);
   return slugs
     .filter((post) => Boolean(post?.slug))
     .map((post) => ({ slug: post.slug }));
 }
-
-export const revalidate = 604800;
 
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params;
@@ -270,10 +224,6 @@ export default async function PostPage({ params }: PageProps) {
   const post = await getPost(cleanSlug);
 
   if (!post) {
-    const canonicalSlug = await getLegacyPostSlug(cleanSlug);
-    if (canonicalSlug && canonicalSlug !== cleanSlug) {
-      permanentRedirect(`/post/${canonicalSlug}`);
-    }
     return notFound();
   }
 
@@ -288,16 +238,30 @@ export default async function PostPage({ params }: PageProps) {
 
   const postUrl = `${SITE_URL}/post/${post.slug}`;
   const mainImageUrl = post.mainImage?.asset
-    ? urlFor(post.mainImage)?.width(1200).url() || undefined
-    : undefined;
-  const mainImageBlurUrl = post.mainImage?.asset
-    ? urlFor(post.mainImage)?.width(24).blur(20).url() || undefined
+    ? urlFor(post.mainImage)
+        ?.width(1200)
+        .fit("max")
+        .auto("format")
+        .quality(75)
+        .url() || undefined
     : undefined;
   const authorImageUrl = post.author?.image?.asset
-    ? urlFor(post.author.image)?.width(64).height(64).url() || null
+    ? urlFor(post.author.image)
+        ?.width(64)
+        .height(64)
+        .fit("crop")
+        .auto("format")
+        .quality(75)
+        .url() || null
     : null;
   const authorBioImageUrl = post.author?.image?.asset
-    ? urlFor(post.author.image)?.width(120).height(120).url() || null
+    ? urlFor(post.author.image)
+        ?.width(120)
+        .height(120)
+        .fit("crop")
+        .auto("format")
+        .quality(75)
+        .url() || null
     : null;
 
   const readingTimeMinutes = getReadingTimeMinutes(post.body);
@@ -514,9 +478,8 @@ export default async function PostPage({ params }: PageProps) {
                 alt={post.title}
                 fill
                 priority
+                fetchPriority="high"
                 className="object-cover rounded-xl"
-                placeholder={mainImageBlurUrl ? "blur" : "empty"}
-                blurDataURL={mainImageBlurUrl}
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 66vw, 800px"
               />
             </div>
@@ -692,6 +655,7 @@ export default async function PostPage({ params }: PageProps) {
               {post.prevPost ? (
                 <Link
                   href={`/post/${post.prevPost.slug}`}
+                  prefetch={false}
                   className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
                 >
                   ← {post.prevPost.title}
@@ -702,6 +666,7 @@ export default async function PostPage({ params }: PageProps) {
               {post.nextPost ? (
                 <Link
                   href={`/post/${post.nextPost.slug}`}
+                  prefetch={false}
                   className="text-blue-600 dark:text-blue-400 hover:underline font-medium text-right"
                 >
                   {post.nextPost.title} →
@@ -720,13 +685,20 @@ export default async function PostPage({ params }: PageProps) {
                 {bottomRelatedPosts.map((r: any, index: number) => {
                   const rawImage = r.mainImage || r.image;
                   const thumbUrl = rawImage?.asset
-                    ? urlFor(rawImage)?.width(640).height(360).fit("crop").url() || null
+                    ? urlFor(rawImage)
+                        ?.width(640)
+                        .height(360)
+                        .fit("crop")
+                        .auto("format")
+                        .quality(75)
+                        .url() || null
                     : null;
 
                   return (
                     <Link
                       key={r.slug || index}
                       href={`/post/${r.slug}`}
+                      prefetch={false}
                       className="group flex flex-col border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden bg-white dark:bg-gray-900 hover:shadow-md transition"
                     >
                       <div className="relative w-full aspect-video bg-gray-100 dark:bg-gray-800 overflow-hidden">
