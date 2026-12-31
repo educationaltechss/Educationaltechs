@@ -216,7 +216,7 @@ export default function Search() {
                   return (
                     <Link
                       key={post._id || `${slug}-${idx}`}
-                      href={`/post/${slug}`}
+                      href={`/post/${slug}`} prefetch={false}
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center gap-3 px-2 py-3 hover:bg-gray-50 dark:hover:bg-gray-900 rounded-lg transition-colors"
                     >

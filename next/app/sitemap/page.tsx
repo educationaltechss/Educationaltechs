@@ -166,7 +166,7 @@ export default async function HtmlSitemapPage() {
                   className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm"
                 >
                   <Link
-                    href={`/post/${post.slug}`}
+                    href={`/post/${post.slug}`} prefetch={false}
                     className="text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 font-medium"
                   >
                     {post.title || post.slug}
