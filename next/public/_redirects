@@ -1,0 +1,18 @@
+# 1. Old Blogger static pages (must come before /p/:slug.html)
+/p/about.html /about 301
+/p/about-us.html /about 301
+/p/contact.html /contact 301
+/p/contact-us.html /contact 301
+/p/privacy-policy.html /privacy 301
+/p/terms-and-conditions.html /terms 301
+/p/:slug.html / 301
+
+# 2. Old Blogger category labels, search & feeds
+/search/label/:label /category/:label 301
+/search /blog 301
+/feeds/posts/* /feed.xml 301
+/atom.xml /feed.xml 301
+
+# 3. Old Blogger post URLs (/YYYY/MM/old-slug.html -> /post/old-slug)
+/:year/:month/:slug.html /post/:slug 301
+/:year/:month/:slug /post/:slug 301

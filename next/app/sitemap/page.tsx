@@ -4,7 +4,6 @@ import { client } from "@/src/sanity/client";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
-const CACHE_REVALIDATE_SECONDS = 604800;
 
 export const metadata: Metadata = {
   title: "Sitemap",
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 604800;
+export const dynamic = "force-static";
 
 const EXCLUDED_POST_SLUGS = [
   "about-us",
@@ -38,7 +37,7 @@ interface SitemapPost {
 }
 
 const SITEMAP_DATA_QUERY = `{
-  "categories": *[_type == "category" && defined(slug.current)] | order(title asc) {
+  "categories": *[_type == "category" && !(_id in path("drafts.**")) && defined(slug.current)] | order(title asc) {
     title,
     "slug": slug.current
   },
@@ -78,16 +77,7 @@ export default async function HtmlSitemapPage() {
     categories?: SitemapCategory[];
     posts?: SitemapPost[];
   } = client
-    ? await client.fetch(
-        SITEMAP_DATA_QUERY,
-        { excluded: EXCLUDED_POST_SLUGS },
-        {
-          next: {
-            revalidate: CACHE_REVALIDATE_SECONDS,
-            tags: ["posts", "categories"],
-          },
-        }
-      )
+    ? await client.fetch(SITEMAP_DATA_QUERY, { excluded: EXCLUDED_POST_SLUGS })
     : { categories: [], posts: [] };
 
   const categories = (data?.categories ?? []).filter((c) => Boolean(c?.slug));

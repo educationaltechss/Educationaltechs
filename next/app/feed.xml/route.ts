@@ -3,7 +3,6 @@ import { client } from "@/src/sanity/client";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
-const CACHE_REVALIDATE_SECONDS = 604800; // 7 days
 
 const FEED_POSTS_QUERY = `*[_type == "post" && !(_id in path("drafts.**")) && defined(slug.current)] | order(coalesce(publishedAt, _createdAt) desc)[0...30] {
   title,
@@ -23,20 +22,11 @@ function escapeXml(unsafe: string): string {
     .replace(/'/g, "&apos;");
 }
 
-export const revalidate = 604800;
+export const dynamic = "force-static";
 
 export async function GET() {
   try {
-    const posts = await client.fetch(
-      FEED_POSTS_QUERY,
-      {},
-      {
-        next: {
-          revalidate: CACHE_REVALIDATE_SECONDS,
-          tags: ["posts"],
-        },
-      }
-    );
+    const posts = await client.fetch(FEED_POSTS_QUERY);
     const items = Array.isArray(posts) ? posts : [];
     const lastBuildDate = items[0]?.publishedAt
       ? new Date(items[0].publishedAt).toUTCString()
@@ -45,7 +35,9 @@ export async function GET() {
     const itemsXml = items
       .map((post: any) => {
         const postUrl = `${SITE_URL}/post/${post.slug}`;
-        const pubDate = new Date(post.publishedAt).toUTCString();
+        const pubDate = post.publishedAt
+          ? new Date(post.publishedAt).toUTCString()
+          : lastBuildDate;
         const categoriesXml = Array.isArray(post.categories)
           ? post.categories
               .filter(Boolean)

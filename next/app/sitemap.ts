@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 import { client } from "@/src/sanity/client";
 
-const SITE_URL = "https://educationaltechs.com";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
 
-export const revalidate = 3600;
+export const dynamic = "force-static";
 
 const EXCLUDED_POST_SLUGS = [
   "about-us",
@@ -34,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             "slug": slug.current,
             "updatedAt": coalesce(_updatedAt, publishedAt)
           },
-          "categories": *[_type == "category" && defined(slug.current) && count(*[_type == "post" && !(_id in path("drafts.**")) && seo.noIndex != true && references(^._id)]) > 0]{
+          "categories": *[_type == "category" && !(_id in path("drafts.**")) && defined(slug.current) && count(*[_type == "post" && !(_id in path("drafts.**")) && seo.noIndex != true && references(^._id)]) > 0]{
             "slug": slug.current,
             "updatedAt": _updatedAt
           }
@@ -63,7 +64,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     },
     {
-      url: `${SITE_URL}/faq`,
+      url: `${SITE_URL}/faqs`,
       changeFrequency: "monthly",
       priority: 0.5,
     },

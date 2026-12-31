@@ -68,9 +68,7 @@ export default function PostBodyServer({ value }: { value: any }) {
               if (!baseBuilder) return null;
 
               const imageUrl = baseBuilder.width(1200).auto("format").url();
-              const blurUrl = baseBuilder.width(24).blur(20).auto("format").url();
-
-              if (!imageUrl || !blurUrl) return null;
+              if (!imageUrl) return null;
 
               return (
                 <figure className="my-6">
@@ -80,8 +78,6 @@ export default function PostBodyServer({ value }: { value: any }) {
                     width={1200}
                     height={700}
                     className="rounded-xl object-cover w-full h-auto"
-                    placeholder="blur"
-                    blurDataURL={blurUrl}
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 900px"
                   />
                   {img.caption && (

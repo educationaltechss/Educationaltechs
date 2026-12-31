@@ -1,0 +1,11 @@
+﻿name = "educationaltechs-api"
+main = "./index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+SANITY_PROJECT_ID = "vay9ro92"
+SANITY_DATASET = "production"
+SANITY_API_VERSION = "2024-01-01"
+SITE_URL = "https://educationaltechs.com"
+CONTACT_TO_EMAIL = "contact@educationaltechs.com"
+RESEND_FROM_EMAIL = "EducationalTechs <noreply@educationaltechs.com>"

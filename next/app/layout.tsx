@@ -10,9 +10,7 @@ import { GA_MEASUREMENT_ID } from "@/src/config/analytics";
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://educationaltechs.com";
 
-const IS_PRODUCTION =
-  process.env.VERCEL_ENV === "production" ||
-  (!process.env.VERCEL_ENV && process.env.NODE_ENV === "production");
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

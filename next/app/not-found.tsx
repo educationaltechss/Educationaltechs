@@ -3,7 +3,7 @@ import Link from "next/link";
 import { client } from "@/src/sanity/client";
 
 export const metadata: Metadata = {
-  title: "Page Not Found | EducationalTechs",
+  title: "Page Not Found",
   description:
     "The page or article you requested could not be found. Explore categories, guides, or the sitemap on EducationalTechs.",
   robots: {
@@ -40,7 +40,7 @@ export default async function NotFound() {
   const validPosts = (recentPosts ?? []).filter((p) => Boolean(p?.slug));
 
   return (
-    <main className="max-w-4xl mx-auto px-4 py-14">
+    <div className="max-w-4xl mx-auto px-4 py-14">
       <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-8 sm:p-10 text-center shadow-sm">
         <p className="text-sm font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
           404 — Page Not Found
@@ -49,8 +49,8 @@ export default async function NotFound() {
           This article or page isn&apos;t here anymore
         </h1>
         <p className="mt-3 max-w-2xl mx-auto text-gray-600 dark:text-gray-400">
-        The link may be outdated or the article may have been removed. Use
-          the links below to explore a topic or browse the full directory.
+          The link may be outdated or the article may have been removed. Use the
+          links below to explore a topic or browse the full directory.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -111,6 +111,6 @@ export default async function NotFound() {
           </div>
         </section>
       )}
-    </main>
+    </div>
   );
 }

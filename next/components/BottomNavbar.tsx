@@ -6,9 +6,8 @@ import { usePathname } from "next/navigation";
 
 export default function BottomNavbar() {
   const [visible, setVisible] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
+  const [, setDarkMode] = useState(false);
   const pathname = usePathname();
-  let lastScrollY = 0;
 
   // Load theme preference from localStorage or system
   useEffect(() => {
@@ -17,7 +16,9 @@ export default function BottomNavbar() {
       document.documentElement.classList.toggle("dark", savedTheme === "dark");
       setDarkMode(savedTheme === "dark");
     } else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const prefersDark = window.matchMedia(
+        "(prefers-color-scheme: dark)"
+      ).matches;
       document.documentElement.classList.toggle("dark", prefersDark);
       setDarkMode(prefersDark);
     }
@@ -25,6 +26,8 @@ export default function BottomNavbar() {
 
   // Scroll show/hide
   useEffect(() => {
+    let lastScrollY = window.scrollY;
+
     const handleScroll = () => {
       if (window.scrollY > lastScrollY) {
         setVisible(false);
@@ -33,7 +36,8 @@ export default function BottomNavbar() {
       }
       lastScrollY = window.scrollY;
     };
-    window.addEventListener("scroll", handleScroll);
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 

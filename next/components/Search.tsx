@@ -6,6 +6,19 @@ import Link from "next/link";
 import Image from "next/image";
 import { Search as SearchIcon, X } from "lucide-react";
 
+const SANITY_PROJECT_ID = "vay9ro92";
+const SANITY_DATASET = "production";
+const SANITY_API_VERSION = "2024-01-01";
+
+const SEARCH_GROQ = `*[_type == "post" && !(_id in path("drafts.**")) && (title match $query + "*" || excerpt match $query + "*")]{
+  _id,
+  title,
+  excerpt,
+  "slug": slug.current,
+  "thumbnail": mainImage.asset->url,
+  categories[]->{ title, "slug": slug.current }
+}`;
+
 interface SearchPost {
   _id?: string;
   title: string;
@@ -42,17 +55,27 @@ export default function Search() {
       return;
     }
 
+    const sanitized = trimmed.replace(/[^\p{L}\p{N}\s-]/gu, "").trim();
+    if (!sanitized) {
+      setResults([]);
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(
-          `/api/search?q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal }
+        const url = new URL(
+          `https://${SANITY_PROJECT_ID}.apicdn.sanity.io/v${SANITY_API_VERSION}/data/query/${SANITY_DATASET}`
         );
+        url.searchParams.set("query", SEARCH_GROQ);
+        url.searchParams.set("$query", JSON.stringify(sanitized));
+
+        const res = await fetch(url.toString(), { signal: controller.signal });
         if (!res.ok) throw new Error(`Search failed: ${res.status}`);
         const data = await res.json();
-        setResults(Array.isArray(data) ? data : []);
+        setResults(Array.isArray(data?.result) ? data.result : []);
         setDropdownOpen(true);
       } catch (err: any) {
         if (err?.name !== "AbortError") {
